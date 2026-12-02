@@ -16,12 +16,17 @@ try {
 }
 
 //change PeerUI.setProgress(progress) to connect to JavaScriptInterface
+// NOTE: init.js may be evaluated several times on the same page (onPageFinished fires more than once),
+// so every wrapper below must only be installed once. Otherwise the backup would point to the wrapper
+// itself, resulting in endless recursion ("Maximum call stack size exceeded"), see issue #431.
 try {
-    PeerUI.prototype.sP = PeerUI.prototype.setProgress;
-    PeerUI.prototype.setProgress = function(progress){
-        SnapdropAndroid.setProgress(progress);
-        this.sP(progress);
-     };
+    if (!PeerUI.prototype.sP) {
+        PeerUI.prototype.sP = PeerUI.prototype.setProgress;
+        PeerUI.prototype.setProgress = function(progress){
+            SnapdropAndroid.setProgress(progress);
+            this.sP(progress);
+         };
+    }
 } catch (e) {
     console.error(e);
 }
@@ -89,52 +94,62 @@ try {
 
 //change PeerUI._onTouchEnd(e) to connect to JavaScriptInterface
 try {
-    PeerUI.prototype._oTE = PeerUI.prototype._onTouchEnd;
-    PeerUI.prototype._onTouchEnd = function(e){
-        this._oTE(e);
-        if ((Date.now() - this._touchStart < 500) && SnapdropAndroid.shouldOpenSendTextDialog()) {
-            if (document.querySelector('meta[name="application-name"]')?.content == "PairDrop") {
-                // no fix yet, cause they have changed the data format
-            } else {
-                Events.fire('text-recipient', this._peer.id);
+    if (!PeerUI.prototype._oTE) {
+        PeerUI.prototype._oTE = PeerUI.prototype._onTouchEnd;
+        PeerUI.prototype._onTouchEnd = function(e){
+            this._oTE(e);
+            if ((Date.now() - this._touchStart < 500) && SnapdropAndroid.shouldOpenSendTextDialog()) {
+                if (document.querySelector('meta[name="application-name"]')?.content == "PairDrop") {
+                    // no fix yet, cause they have changed the data format
+                } else {
+                    Events.fire('text-recipient', this._peer.id);
+                }
             }
-        }
-    };
+        };
+    }
 } catch (e) {
     console.error(e);
 }
 
 //catch chunks
 try {
-    Peer.prototype._oFH = Peer.prototype._onFileHeader;
-    Peer.prototype._onFileHeader = function(header){
-        SnapdropAndroid.newFile(header.name,header.mime, header.size);
-        this._oFH(header);
-    };
+    if (!Peer.prototype._oFH) {
+        Peer.prototype._oFH = Peer.prototype._onFileHeader;
+        Peer.prototype._onFileHeader = function(header){
+            SnapdropAndroid.newFile(header.name,header.mime, header.size);
+            this._oFH(header);
+        };
+    }
 
-    Peer.prototype._oCR = Peer.prototype._onChunkReceived;
-    Peer.prototype._onChunkReceived = function(chunk){
-        let decoder = new TextDecoder('iso-8859-1');
-        SnapdropAndroid.onBytes(decoder.decode(chunk));
-        this._oCR(chunk);
-    };
+    if (!Peer.prototype._oCR) {
+        Peer.prototype._oCR = Peer.prototype._onChunkReceived;
+        Peer.prototype._onChunkReceived = function(chunk){
+            let decoder = new TextDecoder('iso-8859-1');
+            SnapdropAndroid.onBytes(decoder.decode(chunk));
+            this._oCR(chunk);
+        };
+    }
 } catch (e) {
     console.error(e);
 }
 
 //detect dialogs
 try {
-    Dialog.prototype._shw = Dialog.prototype.show;
-    Dialog.prototype.show = function(){
-        SnapdropAndroid.dialogShown();
-        this._shw();
-    };
+    if (!Dialog.prototype._shw) {
+        Dialog.prototype._shw = Dialog.prototype.show;
+        Dialog.prototype.show = function(){
+            SnapdropAndroid.dialogShown();
+            this._shw();
+        };
+    }
 
-    Dialog.prototype._hde = Dialog.prototype.hide;
-    Dialog.prototype.hide = function(){
-        SnapdropAndroid.dialogHidden();
-        this._hde();
-    };
+    if (!Dialog.prototype._hde) {
+        Dialog.prototype._hde = Dialog.prototype.hide;
+        Dialog.prototype.hide = function(){
+            SnapdropAndroid.dialogHidden();
+            this._hde();
+        };
+    }
 } catch (e) {
     console.error(e);
 }
@@ -179,26 +194,31 @@ try {
     console.error(e);
 }
 
-window.addEventListener('file-received', e => {
-    SnapdropAndroid.saveDownloadFileName(e.detail.name, e.detail.size);
-}, false);
+// register window listeners only once per page (see note above)
+if (!window.snapdropAndroidListenersRegistered) {
+    window.snapdropAndroidListenersRegistered = true;
 
-window.addEventListener('files-received', e => {
-    // vibrates after receiving all files (supported only on PairDrop)
-    SnapdropAndroid.vibrate();
-}, false);
+    window.addEventListener('file-received', e => {
+        SnapdropAndroid.saveDownloadFileName(e.detail.name, e.detail.size);
+    }, false);
 
-window.addEventListener('files-sent', e => {
-    // vibrates after sending all files (supported only on PairDrop)
-    SnapdropAndroid.vibrate();
-}, false);
+    window.addEventListener('files-received', e => {
+        // vibrates after receiving all files (supported only on PairDrop)
+        SnapdropAndroid.vibrate();
+    }, false);
 
-window.addEventListener('share-mode-changed', e => {
-    // remove upload intent on canceling share mode (supported only on PairDrop)
-    if (!e.detail.active) {
-        SnapdropAndroid.resetUploadIntent();
-    }
-}, false);
+    window.addEventListener('files-sent', e => {
+        // vibrates after sending all files (supported only on PairDrop)
+        SnapdropAndroid.vibrate();
+    }, false);
+
+    window.addEventListener('share-mode-changed', e => {
+        // remove upload intent on canceling share mode (supported only on PairDrop)
+        if (!e.detail.active) {
+            SnapdropAndroid.resetUploadIntent();
+        }
+    }, false);
+}
 
 //hide unnecessary web toolbar buttons
 try {

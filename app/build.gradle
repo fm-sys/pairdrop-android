@@ -35,6 +35,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // install debug builds next to the official app instead of conflicting with its signature
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
