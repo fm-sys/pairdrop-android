@@ -8,10 +8,5 @@
 <br/>
 
 <h3 align="center"> Support the PairDrop Community</h3>
-<p align="center"><a href="https://github.com/schlagmichdoch/PairDrop#support-pairdrop" rel="nofollow">➡️ read how to donate to https://pairdrop.net</a></p>
+<p align="center"><a href="https://github.com/schlagmichdoch/PairDrop" rel="nofollow">➡️ read how to support https://pairdrop.net</a></p>
 
-<br/>
-
-<h3 align="center">Buy me a coffee</h3>
-<p align="center">If you want to support the developer of this Android app, you are welcome to by me a coffe or hot chocolate :)</p>
-<p align="center"><a href="https://www.buymeacoffee.com/snapdropandroid"><img src="https://www.buymeacoffee.com/assets/img/guidelines/download-assets-sm-1.svg"></a></p>
